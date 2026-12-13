@@ -1,0 +1,50 @@
+diff --git a/src/components/Home.tsx b/src/components/Home.tsx
+index 5c4f586..7d74b9c 100644
+--- a/src/components/Home.tsx
++++ b/src/components/Home.tsx
+@@ -1,5 +1,5 @@
+ import React from 'react'
+-import { NavLink, Route, Switch } from 'react-router-dom'
++import { NavLink, Redirect, Route, Switch } from 'react-router-dom'
+ import { Button, Pane, Heading } from 'evergreen-ui'
+ import { useTranslation } from 'react-i18next'
+ 
+@@ -48,7 +48,20 @@ const Home = () => {
+       </header>
+       <main className="home-content-main main-content-container">
+         <Switch>
+-          <Route exact path={`/`} component={MainPage} />
++          <Route
++            exact
++            path={`/`}
++            render={({ location }) =>
++              // /?host=1.2.3.4 goes straight to the sign-in form with the host filled in
++              new URLSearchParams(location.search).has('host') ? (
++                <Redirect
++                  to={{ pathname: '/signin', search: location.search }}
++                />
++              ) : (
++                <MainPage />
++              )
++            }
++          />
+           <Route path={`/signin`} component={Signin} />
+         </Switch>
+       </main>
+diff --git a/src/components/Signin.tsx b/src/components/Signin.tsx
+index ae5607b..2af7f9b 100644
+--- a/src/components/Signin.tsx
++++ b/src/components/Signin.tsx
+@@ -68,8 +68,10 @@ export const checkHostFormat = (host: string) => {
+ const Signin = (props: RouteComponentProps) => {
+   const { t } = useTranslation(['signin'])
+ 
+-  const lhost = window.localStorage.getItem('user.host')
+-  const luname = window.localStorage.getItem('user.username')
++  // ?host= (and optional ?user=) pre-fill the form, e.g. when opened from a NOC tool
++  const qs = new URLSearchParams(props.location.search)
++  const lhost = qs.get('host') || window.localStorage.getItem('user.host')
++  const luname = qs.get('user') || window.localStorage.getItem('user.username')
+ 
+   const [hostField, setHostField] = useState<FieldState>({
+     isInvalid: false,

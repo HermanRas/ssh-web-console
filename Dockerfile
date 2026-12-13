@@ -7,8 +7,12 @@
 FROM node:16-alpine AS frontend-builder
 
 COPY web web-console/
+# local changes to the upstream web submodule (genshen/webConsole), see patches/README.md
+COPY patches patches/
 
-RUN cd web-console \
+RUN apk add --no-cache patch \
+    && cd web-console \
+    && for p in ../patches/*.patch; do patch -p1 < "$p"; done \
     && yarn install \
     && yarn build
 
